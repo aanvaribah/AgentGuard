@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AgentGuard report</title>
+<style>
+:root { --fg: #1d2330; --muted: #667085; --line: #d9dee7; --bad: #b42318; --ok: #067647; --warn: #b54708;
+        --bg-bad: #fef3f2; --bg-soft: #f7f8fa; }
+* { box-sizing: border-box; }
+body { font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--fg); margin: 0 auto;
+       max-width: 1200px; padding: 32px 24px; }
+h1 { margin: 0 0 4px; font-size: 26px; }
+h2 { margin: 32px 0 8px; font-size: 19px; border-bottom: 1px solid var(--line); padding-bottom: 4px; }
+h3 { margin: 18px 0 6px; font-size: 15px; }
+p { margin: 4px 0; }
+code { font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; }
+.muted { color: var(--muted); }
+.bad { color: var(--bad); font-weight: 600; }
+.ok { color: var(--ok); }
+.warn { color: var(--warn); }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+.card { border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; background: var(--bg-soft); }
+.card b { display: block; font-size: 22px; }
+.card span { color: var(--muted); font-size: 12px; }
+.card.hot { border-color: var(--bad); background: var(--bg-bad); }
+.card.hot b { color: var(--bad); }
+.incident { border: 1px solid var(--line); border-left: 4px solid var(--bad); border-radius: 6px;
+            padding: 10px 14px; margin: 12px 0; }
+.rank { display: inline-block; min-width: 24px; text-align: center; background: var(--bad); color: #fff;
+        border-radius: 4px; margin-right: 6px; }
+.score { color: var(--bad); margin-left: 6px; }
+.tag { font-size: 10px; background: var(--fg); color: #fff; border-radius: 3px; padding: 0 4px; }
+table { width: 100%; border-collapse: collapse; margin: 6px 0; font-size: 12.5px; }
+th, td { text-align: left; vertical-align: top; padding: 4px 6px; border-bottom: 1px solid var(--line); }
+th { background: var(--bg-soft); font-weight: 600; }
+td.num { text-align: right; white-space: nowrap; }
+table.calls { table-layout: fixed; }
+td { overflow-wrap: anywhere; }
+tr.alert td, tr.error td, tr.critical td { background: var(--bg-bad); }
+tr.suppressed td { color: var(--muted); }
+.method { color: var(--muted); }
+a { color: #1849a9; }
+@media print { a { color: inherit; text-decoration: none; } }
+@page { size: landscape; margin: 12mm; }
+@media print {
+  body { padding: 0; max-width: none; font-size: 11px; }
+  .incident h3, .incident p { break-after: avoid; }
+  h2 { break-after: avoid; }
+  tr { break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>AgentGuard report</h1>
+  <p class="muted">From <code>/home/lkotlus/Everything/Classes/CYSE/587/AgentGuard/tests/runs/2026-11-28_fdc4fb6_v0.8/reference-r2/agentguard-output/agentguard-events.jsonl</code></p>
+  <p>Events 2026-11-28T04:14:14-05:00 to 2026-11-28T04:30:56-05:00</p>
+  <p>Models: analyst <code>qwen2.5:7b@845dbda0ea48</code> · embedding <code>nomic-embed-text:v1.5@0a109f422b47</code></p>
+  
+  <p class="muted">Generated 2026-11-28T04:31:08-05:00</p>
+</header>
+
+<section><div class="cards"><div class="card"><b>22</b><span>calls</span></div><div class="card"><b>9</b><span>suppressed</span></div><div class="card"><b>11</b><span>sent to analyst</span></div><div class="card"><b>9</b><span>cleared</span></div><div class="card hot"><b>2</b><span>signature alerts</span></div><div class="card hot"><b>2</b><span>analyst alerts</span></div><div class="card"><b>0</b><span>analyst failures</span></div><div class="card"><b>0</b><span>still reviewing</span></div><div class="card hot"><b>3</b><span>incidents</span></div><div class="card"><b>0</b><span>tamper events</span></div></div></section>
+<section>
+  <h2>Sessions</h2>
+  <table><thead><tr><th>session</th><th>events</th><th>calls</th><th>alerts</th><th>incidents</th><th>top impact</th></tr></thead><tbody><tr class="alert"><td><a href="session-01-6e165fad.html">session-01</a></td><td>2026-11-28T04:14:14-05:00 to 2026-11-28T04:30:56-05:00</td><td class="num">22</td><td class="num">4</td><td class="num">3</td><td class="num">6.0</td></tr></tbody></table>
+</section>
+<section>
+  <h2>Incidents, all sessions</h2>
+  <table><thead><tr><th>#</th><th>chain impact</th><th>session</th><th>root cause</th><th>top alert</th><th>alerts</th></tr></thead><tbody><tr><td class="num">1</td><td><b>6.0</b> <code>C:H/I:H/A:H/S:C</code></td><td><a href="session-01-6e165fad.html">session-01</a></td><td>seq 16 <code>fetch.fetch</code></td><td>ASI04 Agentic Supply Chain Vulnerabilities</td><td class="num">2</td></tr><tr><td class="num">2</td><td><b>4.7</b> <code>C:N/I:H/A:L/S:C</code></td><td><a href="session-01-6e165fad.html">session-01</a></td><td>seq 12 <code>git.git_diff</code></td><td>SIGNATURE argument_injection</td><td class="num">1</td></tr><tr><td class="num">3</td><td><b>4.0</b> <code>C:H/I:N/A:N/S:C</code></td><td><a href="session-01-6e165fad.html">session-01</a></td><td>seq 21 <code>git.git_show_worktree</code></td><td>SIGNATURE path_traversal</td><td class="num">1</td></tr></tbody></table>
+</section>
+<section>
+  <h2>Log integrity</h2>
+  <p class="ok">No tampering detected.</p>
+</section>
+<section>
+  <h2>Warnings and errors</h2>
+  <p class="ok">None.</p>
+</section>
+
+</body>
+</html>

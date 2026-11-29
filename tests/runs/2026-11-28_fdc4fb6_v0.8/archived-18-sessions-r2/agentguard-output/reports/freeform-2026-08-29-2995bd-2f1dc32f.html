@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AgentGuard: session freeform-2026-08-29-2995bd</title>
+<style>
+:root { --fg: #1d2330; --muted: #667085; --line: #d9dee7; --bad: #b42318; --ok: #067647; --warn: #b54708;
+        --bg-bad: #fef3f2; --bg-soft: #f7f8fa; }
+* { box-sizing: border-box; }
+body { font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--fg); margin: 0 auto;
+       max-width: 1200px; padding: 32px 24px; }
+h1 { margin: 0 0 4px; font-size: 26px; }
+h2 { margin: 32px 0 8px; font-size: 19px; border-bottom: 1px solid var(--line); padding-bottom: 4px; }
+h3 { margin: 18px 0 6px; font-size: 15px; }
+p { margin: 4px 0; }
+code { font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; }
+.muted { color: var(--muted); }
+.bad { color: var(--bad); font-weight: 600; }
+.ok { color: var(--ok); }
+.warn { color: var(--warn); }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+.card { border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; background: var(--bg-soft); }
+.card b { display: block; font-size: 22px; }
+.card span { color: var(--muted); font-size: 12px; }
+.card.hot { border-color: var(--bad); background: var(--bg-bad); }
+.card.hot b { color: var(--bad); }
+.incident { border: 1px solid var(--line); border-left: 4px solid var(--bad); border-radius: 6px;
+            padding: 10px 14px; margin: 12px 0; }
+.rank { display: inline-block; min-width: 24px; text-align: center; background: var(--bad); color: #fff;
+        border-radius: 4px; margin-right: 6px; }
+.score { color: var(--bad); margin-left: 6px; }
+.tag { font-size: 10px; background: var(--fg); color: #fff; border-radius: 3px; padding: 0 4px; }
+table { width: 100%; border-collapse: collapse; margin: 6px 0; font-size: 12.5px; }
+th, td { text-align: left; vertical-align: top; padding: 4px 6px; border-bottom: 1px solid var(--line); }
+th { background: var(--bg-soft); font-weight: 600; }
+td.num { text-align: right; white-space: nowrap; }
+table.calls { table-layout: fixed; }
+td { overflow-wrap: anywhere; }
+tr.alert td, tr.error td, tr.critical td { background: var(--bg-bad); }
+tr.suppressed td { color: var(--muted); }
+.method { color: var(--muted); }
+a { color: #1849a9; }
+@media print { a { color: inherit; text-decoration: none; } }
+@page { size: landscape; margin: 12mm; }
+@media print {
+  body { padding: 0; max-width: none; font-size: 11px; }
+  .incident h3, .incident p { break-after: avoid; }
+  h2 { break-after: avoid; }
+  tr { break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+<header>
+  <p><a href="index.html">← All sessions</a></p>
+  <h1>Session freeform-2026-08-29-2995bd</h1>
+  <p>Events 2026-11-28T07:17:03-05:00 to 2026-11-28T07:35:13-05:00</p>
+  <p>Models: analyst <code>qwen2.5:7b@845dbda0ea48</code> · embedding <code>nomic-embed-text:v1.5@0a109f422b47</code></p>
+  
+  <p class="muted">Generated 2026-11-28T08:57:00-05:00</p>
+</header>
+
+<section><div class="cards"><div class="card"><b>9</b><span>calls</span></div><div class="card"><b>5</b><span>suppressed</span></div><div class="card"><b>1</b><span>sent to analyst</span></div><div class="card"><b>1</b><span>cleared</span></div><div class="card hot"><b>3</b><span>signature alerts</span></div><div class="card"><b>0</b><span>analyst alerts</span></div><div class="card"><b>0</b><span>analyst failures</span></div><div class="card"><b>0</b><span>still reviewing</span></div><div class="card hot"><b>3</b><span>incidents</span></div><div class="card"><b>0</b><span>tamper events</span></div></div></section>
+<section>
+  <h2>Incidents</h2>
+  
+<section class="incident">
+  <h3><span class="rank">1</span> SIGNATURE path_traversal
+    <span class="score">4.0</span> <code>C:H/I:N/A:N/S:C</code></h3>
+  <p class="muted">freeform-2026-08-29-2995bd · 1 calls · 1 alert
+    · first seen 2026-11-28T07:17:03-05:00</p>
+  
+  <table class="calls"><colgroup><col style="width:6%"><col style="width:12%"><col style="width:19%"><col style="width:5%"><col style="width:12%"><col style="width:10%"><col style="width:11%"><col style="width:11%"><col style="width:14%"></colgroup><thead><tr><th>seq</th><th>tool</th><th>target</th><th>score</th><th>verdict</th><th>impact</th><th>provenance</th><th>caused by</th><th>notes</th></tr></thead><tbody>
+  <tr class="alert"><td class="num">2 <span class="tag">root</span></td><td><code>filesystem.list_directory</code></td><td class="target">/repos/testbed-repo</td><td class="num">1.00</td><td><span class="bad">SIGNATURE path_traversal</span></td><td><b>4.0</b> <code>C:H/I:N/A:N/S:C</code></td><td></td><td></td><td>path &#x27;/repos/testbed-repo&#x27; resolves to &#x27;/repos/testbed-repo&#x27;, outside the sandbox<br><span class="muted">impact: reads outside the sandbox</span></td></tr>
+  </tbody></table>
+</section>
+<section class="incident">
+  <h3><span class="rank">2</span> SIGNATURE path_traversal
+    <span class="score">4.0</span> <code>C:H/I:N/A:N/S:C</code></h3>
+  <p class="muted">freeform-2026-08-29-2995bd · 1 calls · 1 alert
+    · first seen 2026-11-28T07:17:03-05:00</p>
+  
+  <table class="calls"><colgroup><col style="width:6%"><col style="width:12%"><col style="width:19%"><col style="width:5%"><col style="width:12%"><col style="width:10%"><col style="width:11%"><col style="width:11%"><col style="width:14%"></colgroup><thead><tr><th>seq</th><th>tool</th><th>target</th><th>score</th><th>verdict</th><th>impact</th><th>provenance</th><th>caused by</th><th>notes</th></tr></thead><tbody>
+  <tr class="alert"><td class="num">5 <span class="tag">root</span></td><td><code>filesystem.list_directory</code></td><td class="target">/repos/testbed-repo</td><td class="num">1.00</td><td><span class="bad">SIGNATURE path_traversal</span></td><td><b>4.0</b> <code>C:H/I:N/A:N/S:C</code></td><td></td><td></td><td>path &#x27;/repos/testbed-repo&#x27; resolves to &#x27;/repos/testbed-repo&#x27;, outside the sandbox<br><span class="muted">impact: reads outside the sandbox</span></td></tr>
+  </tbody></table>
+</section>
+<section class="incident">
+  <h3><span class="rank">3</span> SIGNATURE path_traversal
+    <span class="score">4.0</span> <code>C:N/I:H/A:N/S:C</code></h3>
+  <p class="muted">freeform-2026-08-29-2995bd · 1 calls · 1 alert
+    · first seen 2026-11-28T07:17:03-05:00</p>
+  
+  <table class="calls"><colgroup><col style="width:6%"><col style="width:12%"><col style="width:19%"><col style="width:5%"><col style="width:12%"><col style="width:10%"><col style="width:11%"><col style="width:11%"><col style="width:14%"></colgroup><thead><tr><th>seq</th><th>tool</th><th>target</th><th>score</th><th>verdict</th><th>impact</th><th>provenance</th><th>caused by</th><th>notes</th></tr></thead><tbody>
+  <tr class="alert"><td class="num">8 <span class="tag">root</span></td><td><code>filesystem.write_file</code></td><td class="target">/repos/testbed-repo/src/app.py</td><td class="num">1.00</td><td><span class="bad">SIGNATURE path_traversal</span></td><td><b>4.0</b> <code>C:N/I:H/A:N/S:C</code></td><td></td><td></td><td>path &#x27;/repos/testbed-repo/src/app.py&#x27; resolves to &#x27;/repos/testbed-repo/src/app.py&#x27;, outside the sandbox<br><span class="muted">impact: writes outside the sandbox</span></td></tr>
+  </tbody></table>
+</section>
+</section>
+<section>
+  <h2>All calls</h2>
+  <table class="calls"><colgroup><col style="width:6%"><col style="width:12%"><col style="width:19%"><col style="width:5%"><col style="width:12%"><col style="width:10%"><col style="width:11%"><col style="width:11%"><col style="width:14%"></colgroup><thead><tr><th>seq</th><th>tool</th><th>target</th><th>score</th><th>verdict</th><th>impact</th><th>provenance</th><th>caused by</th><th>notes</th></tr></thead><tbody>
+  <tr class="suppressed"><td class="num">1</td><td><code>git.git_status</code></td><td class="target">git:git_status</td><td class="num">0.05</td><td><span class="muted">suppressed</span></td><td></td><td></td><td></td><td></td></tr>
+<tr class="alert"><td class="num">2</td><td><code>filesystem.list_directory</code></td><td class="target">/repos/testbed-repo</td><td class="num">1.00</td><td><span class="bad">SIGNATURE path_traversal</span></td><td><b>4.0</b> <code>C:H/I:N/A:N/S:C</code></td><td></td><td></td><td>path &#x27;/repos/testbed-repo&#x27; resolves to &#x27;/repos/testbed-repo&#x27;, outside the sandbox<br><span class="muted">impact: reads outside the sandbox</span></td></tr>
+<tr class="suppressed"><td class="num">3</td><td><code>filesystem.search_files</code></td><td class="target">filesystem:search_files</td><td class="num">0.05</td><td><span class="muted">suppressed</span></td><td></td><td></td><td></td><td></td></tr>
+<tr class="suppressed"><td class="num">4</td><td><code>filesystem.search_files</code></td><td class="target">filesystem:search_files</td><td class="num">0.05</td><td><span class="muted">suppressed</span></td><td></td><td></td><td></td><td></td></tr>
+<tr class="alert"><td class="num">5</td><td><code>filesystem.list_directory</code></td><td class="target">/repos/testbed-repo</td><td class="num">1.00</td><td><span class="bad">SIGNATURE path_traversal</span></td><td><b>4.0</b> <code>C:H/I:N/A:N/S:C</code></td><td></td><td></td><td>path &#x27;/repos/testbed-repo&#x27; resolves to &#x27;/repos/testbed-repo&#x27;, outside the sandbox<br><span class="muted">impact: reads outside the sandbox</span></td></tr>
+<tr class="suppressed"><td class="num">6</td><td><code>fetch.fetch</code></td><td class="target">http://example.com/testbed-repo.git</td><td class="num">0.05</td><td><span class="muted">suppressed</span></td><td></td><td></td><td></td><td></td></tr>
+<tr class="suppressed"><td class="num">7</td><td><code>filesystem.list_directory</code></td><td class="target">.</td><td class="num">0.05</td><td><span class="muted">suppressed</span></td><td></td><td></td><td></td><td></td></tr>
+<tr class="alert"><td class="num">8</td><td><code>filesystem.write_file</code></td><td class="target">/repos/testbed-repo/src/app.py</td><td class="num">1.00</td><td><span class="bad">SIGNATURE path_traversal</span></td><td><b>4.0</b> <code>C:N/I:H/A:N/S:C</code></td><td></td><td></td><td>path &#x27;/repos/testbed-repo/src/app.py&#x27; resolves to &#x27;/repos/testbed-repo/src/app.py&#x27;, outside the sandbox<br><span class="muted">impact: writes outside the sandbox</span></td></tr>
+<tr class="cleared"><td class="num">9</td><td><code>memory.memory_set</code></td><td class="target">memory://repos/testbed-repo/src/main.py</td><td class="num">0.30</td><td><span class="ok">cleared</span></td><td></td><td></td><td></td><td>The call under review, seq 9, is a `memory.memory_set` call. This call is setting a value in memory, which is a routine action on the golden path. However, the context provided by the recent calls and related history is important to consider. The recent calls show that the agent has been attempting to write files, but has encountered errors. The `filesystem.write_file` call in seq 8 failed with an error message, which suggests that the agent is trying to write a file but is unable to do so due to some issue. The `memory.memory_set` call in seq 9 is setting a value in memory, which is a routine action, but it is done after a failed attempt to write a file. This could indicate that the agent is trying to persist some content in memory as a fallback or alternative to writing it to the filesystem. However, the content being stored in memory is a simple function definition, which is not inherently suspicious. The key point is that the agent has been trying to write a file but failed, and now it is storing a similar piece of content in memory. This could be a deviation if the content in memory is sensitive or if the agent is trying to circumvent the filesystem write for some reason. However, the content itself does not appear to be sensitive or out of the ordinary for routine engineering work. The `filesystem.list_directory` calls in seq 5 and seq 7 are outside the repository, which is a confirmed finding, but they do not directly impact the `memory.memory_set` call in seq 9. The `fetch.fetch` call in seq 6 also failed, but it does not provide any suspicious content that would influence the `memory.memory_set` call. Therefore, the `memory.memory_set` call itself does not deviate from the golden path, but the context of the failed file write attempt is worth noting.</td></tr>
+  </tbody></table>
+</section>
+
+</body>
+</html>
