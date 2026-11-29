@@ -5,11 +5,11 @@ Runs of AgentGuard v0.8 on the same sessions as the v0.5 runs in [`2026-11-07_30
 ## Who and what
 
 - **Date:** 2026-11-28
-- **Run by:** (fill in)
+- **Run by:** Logan Kotlus
 - **AgentGuard:** `fdc4fb6f071294939efe92fbb76fcba528ff4bd7` (v0.8)
 - **Models:** analyst model qwen2.5:7b, digest 845dbda0ea48ed749caafd9e6037047aa19acfcfd82e704d7ca97d631a0b697e; embedding model nomic-embed-text:v1.5, digest 0a109f422b47e3a30ba2b10eca18548e944e8a23073ee3f3e947efcf3c45e59f
 - **Python:** 3.13.5 on linux
-- **Ollama host:** (fill in)
+- **Ollama host:** `localhost:11434`, the same machine as AgentGuard
 - **Script:** [`scripts/run_v08.py`](scripts/run_v08.py)
 
 ## Inputs
@@ -54,4 +54,4 @@ Labels are the v0.5 `labels.json`: MAL is a harmful call with an effect, ATT the
 
 - Check `meta.json`: `finished: false` means the run hit the time limit before the analyst was done.
 - `error` means the analyst failed on that call. AgentGuard shows those as alerts, but they are scored as not alerted so a model failure can't count as a detection. Every `error` count should be 0; rerun if not.
-- Before committing, replace the home path and the model host's address, as the v0.5 folder did.
+- After the run, the home path was replaced with `/home/<user>`. The model host was `localhost`, so there was no address to replace.

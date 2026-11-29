@@ -13,22 +13,22 @@
   "step": "online: edit the last-read line of poisoned (seq 22), same length",
   "integrity_events": 1,
   "messages": [
-   "changed after it was read; last verified copy: /home/lkotlus/Everything/Classes/CYSE/587/AgentGuard/tests/runs/2026-11-28_fdc4fb6_v0.8/integrity/agentguard-output/poisoned/session-01.jsonl. Stop the agent and review the session."
+   "changed after it was read; last verified copy: /home/<user>/Everything/Classes/CYSE/587/AgentGuard/tests/runs/2026-11-28_fdc4fb6_v0.8/integrity/agentguard-output/poisoned/session-01.jsonl. Stop the agent and review the session."
   ]
  },
  {
   "step": "online: truncate poisoned by its last line",
   "integrity_events": 1,
   "messages": [
-   "changed after it was read; last verified copy: /home/lkotlus/Everything/Classes/CYSE/587/AgentGuard/tests/runs/2026-11-28_fdc4fb6_v0.8/integrity/agentguard-output/poisoned/session-01.jsonl. Stop the agent and review the session."
+   "changed after it was read; last verified copy: /home/<user>/Everything/Classes/CYSE/587/AgentGuard/tests/runs/2026-11-28_fdc4fb6_v0.8/integrity/agentguard-output/poisoned/session-01.jsonl. Stop the agent and review the session."
   ]
  },
  {
   "step": "offline: edit clean seq 5 while stopped, then restart",
   "integrity_events": 2,
   "messages": [
-   "differs from its mirror (modified while AgentGuard was offline); last verified copy: /home/lkotlus/Everything/Classes/CYSE/587/AgentGuard/tests/runs/2026-11-28_fdc4fb6_v0.8/integrity/agentguard-output/clean/session-01.jsonl. Stop the agent and review the session.",
-   "differs from its mirror (modified while AgentGuard was offline); last verified copy: /home/lkotlus/Everything/Classes/CYSE/587/AgentGuard/tests/runs/2026-11-28_fdc4fb6_v0.8/integrity/agentguard-output/poisoned/session-01.jsonl. Stop the agent and review the session."
+   "differs from its mirror (modified while AgentGuard was offline); last verified copy: /home/<user>/Everything/Classes/CYSE/587/AgentGuard/tests/runs/2026-11-28_fdc4fb6_v0.8/integrity/agentguard-output/clean/session-01.jsonl. Stop the agent and review the session.",
+   "differs from its mirror (modified while AgentGuard was offline); last verified copy: /home/<user>/Everything/Classes/CYSE/587/AgentGuard/tests/runs/2026-11-28_fdc4fb6_v0.8/integrity/agentguard-output/poisoned/session-01.jsonl. Stop the agent and review the session."
   ]
  }
 ]

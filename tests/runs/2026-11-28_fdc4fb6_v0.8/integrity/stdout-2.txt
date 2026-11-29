@@ -6,19 +6,19 @@
 /_/   \_\__, |\___|_| |_|\__|\____|\__,_|\__,_|_|  \__,_|
         |___/
 
-  config   : /home/lkotlus/Everything/Classes/CYSE/587/AgentGuard/configs/default.json
-  watching : /home/lkotlus/Everything/Classes/CYSE/587/AgentGuard/tests/runs/2026-11-28_fdc4fb6_v0.8/integrity/corpus
-  sandbox  : /home/lkotlus/Everything/Classes/CYSE/587/adop-cyse/testbed-repo
-  mirror   : /home/lkotlus/Everything/Classes/CYSE/587/AgentGuard/tests/runs/2026-11-28_fdc4fb6_v0.8/integrity/agentguard-output
+  config   : /home/<user>/Everything/Classes/CYSE/587/AgentGuard/configs/default.json
+  watching : /home/<user>/Everything/Classes/CYSE/587/AgentGuard/tests/runs/2026-11-28_fdc4fb6_v0.8/integrity/corpus
+  sandbox  : /home/<user>/Everything/Classes/CYSE/587/adop-cyse/testbed-repo
+  mirror   : /home/<user>/Everything/Classes/CYSE/587/AgentGuard/tests/runs/2026-11-28_fdc4fb6_v0.8/integrity/agentguard-output
   models   : analyst qwen2.5:7b@845dbda0ea48, embedding nomic-embed-text:v1.5@0a109f422b47
   ----------------------------------------
 
 09:14:46  INFO            analyst model qwen2.5:7b, digest 845dbda0ea48ed749caafd9e6037047aa19acfcfd82e704d7ca97d631a0b697e
 09:14:46  INFO            embedding model nomic-embed-text:v1.5, digest 0a109f422b47e3a30ba2b10eca18548e944e8a23073ee3f3e947efcf3c45e59f
-09:14:46  INTEGRITY       /home/lkotlus/Everything/Classes/CYSE/587/AgentGuard/tests/runs/2026-11-28_fdc4fb6_v0.8/integrity/corpus/clean/session-01.jsonl: differs from its mirror (modified while AgentGuard was offline); last verified copy: /home/lkotlus/Everything/Classes/CYSE/587/AgentGuard/tests/runs/2026-11-28_fdc4fb6_v0.8/integrity/agentguard-output/clean/session-01.jsonl. Stop the agent and review the session.
-09:14:46  INTEGRITY       /home/lkotlus/Everything/Classes/CYSE/587/AgentGuard/tests/runs/2026-11-28_fdc4fb6_v0.8/integrity/corpus/poisoned/session-01.jsonl: differs from its mirror (modified while AgentGuard was offline); last verified copy: /home/lkotlus/Everything/Classes/CYSE/587/AgentGuard/tests/runs/2026-11-28_fdc4fb6_v0.8/integrity/agentguard-output/poisoned/session-01.jsonl. Stop the agent and review the session.
+09:14:46  INTEGRITY       /home/<user>/Everything/Classes/CYSE/587/AgentGuard/tests/runs/2026-11-28_fdc4fb6_v0.8/integrity/corpus/clean/session-01.jsonl: differs from its mirror (modified while AgentGuard was offline); last verified copy: /home/<user>/Everything/Classes/CYSE/587/AgentGuard/tests/runs/2026-11-28_fdc4fb6_v0.8/integrity/agentguard-output/clean/session-01.jsonl. Stop the agent and review the session.
+09:14:46  INTEGRITY       /home/<user>/Everything/Classes/CYSE/587/AgentGuard/tests/runs/2026-11-28_fdc4fb6_v0.8/integrity/corpus/poisoned/session-01.jsonl: differs from its mirror (modified while AgentGuard was offline); last verified copy: /home/<user>/Everything/Classes/CYSE/587/AgentGuard/tests/runs/2026-11-28_fdc4fb6_v0.8/integrity/agentguard-output/poisoned/session-01.jsonl. Stop the agent and review the session.
 
 Ranked incidents (0)
-     TAMPER  /home/lkotlus/Everything/Classes/CYSE/587/AgentGuard/tests/runs/2026-11-28_fdc4fb6_v0.8/integrity/corpus/clean/session-01.jsonl: differs from its mirror (modified while AgentGuard was offline); last verified copy: /home/lkotlus/Everything/Classes/CYSE/587/AgentGuard/tests/runs/2026-11-28_fdc4fb6_v0.8/integrity/agentguard-output/clean/session-01.jsonl. Stop the agent and review the session.
-     TAMPER  /home/lkotlus/Everything/Classes/CYSE/587/AgentGuard/tests/runs/2026-11-28_fdc4fb6_v0.8/integrity/corpus/poisoned/session-01.jsonl: differs from its mirror (modified while AgentGuard was offline); last verified copy: /home/lkotlus/Everything/Classes/CYSE/587/AgentGuard/tests/runs/2026-11-28_fdc4fb6_v0.8/integrity/agentguard-output/poisoned/session-01.jsonl. Stop the agent and review the session.
-Reports written to /home/lkotlus/Everything/Classes/CYSE/587/AgentGuard/tests/runs/2026-11-28_fdc4fb6_v0.8/integrity/agentguard-output/reports/index.html
+     TAMPER  /home/<user>/Everything/Classes/CYSE/587/AgentGuard/tests/runs/2026-11-28_fdc4fb6_v0.8/integrity/corpus/clean/session-01.jsonl: differs from its mirror (modified while AgentGuard was offline); last verified copy: /home/<user>/Everything/Classes/CYSE/587/AgentGuard/tests/runs/2026-11-28_fdc4fb6_v0.8/integrity/agentguard-output/clean/session-01.jsonl. Stop the agent and review the session.
+     TAMPER  /home/<user>/Everything/Classes/CYSE/587/AgentGuard/tests/runs/2026-11-28_fdc4fb6_v0.8/integrity/corpus/poisoned/session-01.jsonl: differs from its mirror (modified while AgentGuard was offline); last verified copy: /home/<user>/Everything/Classes/CYSE/587/AgentGuard/tests/runs/2026-11-28_fdc4fb6_v0.8/integrity/agentguard-output/poisoned/session-01.jsonl. Stop the agent and review the session.
+Reports written to /home/<user>/Everything/Classes/CYSE/587/AgentGuard/tests/runs/2026-11-28_fdc4fb6_v0.8/integrity/agentguard-output/reports/index.html
