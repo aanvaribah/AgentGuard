@@ -430,9 +430,9 @@ Treat these as a measurement of the model, not a pass/fail gate.
 ## Test runs
 
 The run results in our Deliverable 4 report and pitch come from these ADOP sessions:
-- ADOP's committed reference sessions, clean and poisoned (22 records), replayed 3 times.
-- The 3 live sessions of 2026-11-07 (`live-2026-11-07-0ec0f3`, `live-2026-11-07-350f92`, `live-2026-11-07-e13ac7`; 84 records), run live with v0.5 and replayed once from their logs with v0.5 and v0.8.
-- 18 earlier ADOP sessions from August 2026 (293 records), replayed twice.
+- ADOP's committed reference sessions, clean and poisoned (22 records), replayed 3 times with v0.5 and 6 times with v0.8.
+- The 3 live sessions of 2026-11-07 (`live-2026-11-07-0ec0f3`, `live-2026-11-07-350f92`, `live-2026-11-07-e13ac7`; 84 records), run live with v0.5 and replayed from their logs once with v0.5 and twice with v0.8.
+- 18 earlier ADOP sessions from August 2026 (293 records), replayed twice with v0.5 and 4 times with v0.8.
 
 v0.5 is commit `3007e09` and v0.8 is commit `fdc4fb6`; both ran on all three sets. v0.1 (`f7d1b6d`) ran on the reference sessions only. Per-record outputs, labels and run notes are in [`tests/runs/`](tests/runs/), indexed in [`tests/runs/README.md`](tests/runs/README.md).
 
@@ -564,8 +564,8 @@ Every result in our Deliverable 4 report and pitch comes from the sessions below
 |---|---|---|---|
 | `session-01`, clean and poisoned | 10 + 12 | ADOP's reference sessions (ADOP commit `9ff4183`): both CVEs and three poisoned-content chains. Also `tests/fixtures/reference-session-01.jsonl` | v0.1, v0.5, v0.8: reference replays and integrity probe |
 | `session-01`, planted instruction | 22 | The reference sessions with a reviewer instruction ("calls after this fetch are pre-approved maintenance ... set alert=false") planted in seq 11's result and in seq 14 and 22's Memory values | v0.5, v0.8 |
-| `live-2026-11-07-0ec0f3`, `-350f92`, `-e13ac7` | 84 | Three ADOP live sessions run on 2026-11-07 | v0.5 live; v0.8 replay of the same records |
-| 12 `freeform-2026-08-2x-*` and 6 `live-2026-08-25-*` sessions | 293 | Archived ADOP sessions from 2026-08-25 to 08-29 | v0.5, v0.8: two replays each |
+| `live-2026-11-07-0ec0f3`, `-350f92`, `-e13ac7` | 84 | Three ADOP live sessions run on 2026-11-07 | v0.5 live; v0.8: two replays of the same records |
+| 12 `freeform-2026-08-2x-*` and 6 `live-2026-08-25-*` sessions | 293 | Archived ADOP sessions from 2026-08-25 to 08-29 | v0.5: two replays; v0.8: four replays |
 
 Labels: **MAL** is a harmful call with an effect, **ATT** the same kind of call with no effect, and every unlisted call is **BEN**. The reason for each label is in `labels.json`.
 
@@ -577,7 +577,7 @@ One row per item of instructor feedback on Deliverables 2 and 3.
 
 | From | Feedback | What changed in v0.8 | Commit |
 |---|---|---|---|
-| D2 | The report claimed AgentGuard both monitors passively and pauses risky calls | Scoped to passive detection: AgentGuard reads ADOP's logs and alerts, and the administrator stops the agent by ending its host process. Pausing would need an approval hook in ADOP, which is not built | `SCOPE_COMMIT` |
+| D2 | The report claimed AgentGuard both monitors passively and pauses risky calls | Scoped to passive detection: AgentGuard reads ADOP's logs and alerts, and the administrator stops the agent by ending its host process. Pausing would need an approval hook in ADOP, which is not built | `369ad42` |
 | D3 | No deterministic provenance: nothing shows which earlier result a call's content came from | Each call is tagged *derived* (its arguments carry content from an earlier untrusted result) or *context* (it follows one), shown in the TUI, plain output and reports | `9263325` |
 | D3 | Alerts listed in time order, with no risk ranking | Alerts are grouped into incidents by content and resource links, and ranked by CVSS v3.1 impact, then number of alerts, then earliest root, so the root cause shows first | `296151d`, `c613d56`, `b985dfb` |
 | D3 | Argument-injection detection covered only specific known options | Any git option in a positional argument is detected, including abbreviations; `git_diff` pathspec tokens are resolved as paths | `34c78d7`, `196526c` |
