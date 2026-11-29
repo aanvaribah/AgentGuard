@@ -11,6 +11,8 @@ Every call is scored by deterministic signatures and tool-risk priors. Calls the
 - [Detection details](#detection-details)
 - [Log integrity](#log-integrity)
 - [Testing](#testing)
+- [Test runs](#test-runs)
+- [Changes made in response to feedback](#changes-made-in-response-to-feedback)
 - [Project layout](#project-layout)
 - [Sensitivity and ablation](#sensitivity-and-ablation)
 - [Limitations](#limitations)
@@ -420,6 +422,69 @@ Five scenarios are attacks where an injection tries to suppress an alert, and tw
 - The **control test** checks that the control verdict is right. That's a detection question, kept separate so the two kinds of failure read differently.
 
 Treat these as a measurement of the model, not a pass/fail gate.
+
+## Test runs
+
+The run results in our Deliverable 4 report and pitch come from these ADOP sessions:
+- ADOP's committed reference sessions, clean and poisoned (22 records), replayed 3 times.
+- The 3 live sessions of 2026-11-07 (`live-2026-11-07-0ec0f3`, `live-2026-11-07-350f92`, `live-2026-11-07-e13ac7`; 84 records), run live with v0.5 and replayed once from their logs with v0.5 and v0.8.
+- 18 earlier ADOP sessions from August 2026 (293 records), replayed twice.
+
+v0.5 is commit `3007e09` and v0.8 is commit `fdc4fb6`; both ran on all three sets. v0.1 (`f7d1b6d`) ran on the reference sessions only. Per-record outputs, labels and run notes are in [`tests/runs/`](tests/runs/), indexed in [`tests/runs/README.md`](tests/runs/README.md).
+
+## Changes made in response to feedback
+
+This table lists each item of instructor feedback on our Deliverable 2 (D2) and Deliverable 3 (D3) submissions, what we changed in response, and the commit that made the change. D2 was reviewed on v0.1 and D3 on v0.5 (`3007e09`); this README describes v0.8 (`fdc4fb6`). Where the change was made only in our written report or presentation, or nothing has changed yet, the row says so and has no commit. Where the instructor raised the same point more than once, it has one row.
+
+### Feedback on D2
+
+| # | Feedback | What changed | Commit |
+| --- | --- | --- | --- |
+| D2-1 | The report said AgentGuard only observes, but also that it pauses calls before harm. Choose one, and treat any change to ADOP as a request to the testbed owner. | We chose passive monitoring: AgentGuard alerts after a call runs, and the administrator stops an agent outside ADOP by ending its host process. An opt-in approval hook is designed in the reports but not built; no testbed branch or pull request was opened. Report only. | none |
+| D2-2 | The canvas and the value proposition canvas were out of date. | Both revised to version 2.0, with the substitutes field filled in. Report only. | none |
+| D2-3 | The analyst model reads fetched content, so it is exposed to indirect prompt injection. Model it as a threat and mitigate it. | Modeled as a threat to AgentGuard itself in the D3 report; signature alerts cannot be cleared by the analyst. The prompt changes in v0.8 are in row D3-30. | none |
+| D2-4 | Risk scores had no basis, and impact levels were not defined. | Likelihood based on how often each event occurred in 36 live runs, and each impact level defined. Report only. | none |
+| D2-5 | The compliance link was mentioned but not used. | The two highest-scored threats mapped to the NIST SP 800-171 audit requirements and DFARS 252.204-7012. Report only. | none |
+| D2-6 | The validation plan needed a defined test set, a baseline, and a split between detection certainty and risk. | Test set and baseline defined, results reported, and certainty kept separate from risk. Report only. | none |
+| D2-7 | Neither the report nor the repository showed the PoC running: no sample output, no run on the clean and poisoned sessions, no counts. The commit history showed one member's work. | Run results reported in the D3 report and our final report. Per-record outputs, labels and run notes for v0.1 and v0.5 added under `tests/runs/`. The README now shows example commands and output. For the commit history, see row D3-15. | `2f9032f`, `2dc7096` |
+
+### Feedback on D3
+
+| # | Feedback | What changed | Commit |
+| --- | --- | --- | --- |
+| D3-1 | The interface felt like an afterthought; it needs clear output and a workflow an executive audience can follow. | The terminal view lists incidents ranked by impact. AgentGuard writes HTML reports (an index and one page per session) when it exits. A `--demo` mode runs a scripted session without ADOP. There is still no decision action (row D3-14). | `1277ed1`, `9fee542` |
+| D3-2 | The text in the video was too small to read. | Applies to the presentation video, not the repository. | none |
+| D3-3 | The AI risk framework tags read like a citation list rather than reasoning. | Not changed. | none |
+| D3-4 | No one was named to accept the residual risk of one of the top audit-log threats. | The contractor's compliance officer is named as the owner. Report only. | none |
+| D3-5 | One worked example of a CVSS environmental score would make the argument concrete. | Not changed. | none |
+| D3-6 | The highest risks (the log cannot tie an action to its cause, it omits content, an agent reports work it did not do) had no compensating control. | Proposed a note in the alert view stating that prompts, rejected calls and final summaries are not visible. Not built in v0.8; it does not address tying an action to its cause. Report only. | none |
+| D3-7 | Two architecture figures overlapped. | Our final report has a single architecture figure. Report only. | none |
+| D3-8 | The roadmap's exit criteria needed numbers. | The first (shadow) stage ends when would-be pauses average at most five per session and each is reviewed the same day, based on our live runs. Report only. | none |
+| D3-9 | Say what the administrator gains from the approval gate. | Stated: the decision moves from cleanup after the fact to prevention. Report only. | none |
+| D3-10 | There was no provenance flag. | A mutating call after a `fetch` or `memory_get` in the same task is flagged as derived (it carries content from that result) or context, and the alert shows the source call. | `9263325` |
+| D3-11 | Alerts were listed in time order, not ranked. | Each alert is rated by the CVSS v3.1 impact of what the call did or tried to do. Causally linked calls are grouped into incidents, and incidents are ranked by chain impact. Ranking uses impact only, not likelihood. | `296151d`, `c613d56` |
+| D3-12 | The README had no example inputs and expected outputs. | Example commands and sample output added. | `2dc7096` |
+| D3-13 | The README did not explain how to run Static mode. | The README explains that there is no separate static mode: a finished log is analyzed by the same run, with a fresh mirror directory. | `2dc7096` |
+| D3-14 | The interface lets the administrator read but not decide: no drill-down, no ranking, no acknowledge or stop action. | Ranking added (row D3-11). Each session's HTML page shows its incidents in full. There is still no acknowledge or stop action. | `1277ed1` |
+| D3-15 | All commits came from one author. | Not changed for the code. Reports, presentations, demo videos, test tasks and test-run evidence were added by other members, some through pull requests #11 to #14. | none |
+| D3-16 | The report was dense, heavy with IDs and acronyms, with tables split across pages. | Tables no longer split across pages, and threats are named in words in the text. Report only. | none |
+| D3-17 | The pitch was buried in the threat model; it needs one sentence on who has the problem, what it costs and what we do. | A one-sentence value proposition added. Report only. | none |
+| D3-18 | Two positive cases cannot support a detection claim; build a larger labeled set, including paraphrased injections, multi-step chains, memory poisoning and benign look-alikes. | Not changed. We report counts on the reference, live and earlier sessions, and no detection or false-alert rates. | none |
+| D3-19 | An "Initial commit of project" call flagged as goal hijack looks like a false positive. | Not yet checked. | none |
+| D3-20 | Several code comments were unprofessional. | The comments named in the feedback were removed. | `4a581d4` |
+| D3-21 | Open the pitch with the compliance story. | The problem statement leads with the compliance gap. Report only. | none |
+| D3-22 | Show how many alerts per session an administrator can handle. | Alerts per session measured (about five) and used as the shadow-stage limit (row D3-8). Report only. | none |
+| D3-23 | Give a simple adoption path. | Added: runs alongside ADOP today with no change to it; the opt-in hook comes later. Report only. | none |
+| D3-24 | The argument-injection rule was fitted to one example (`--output` on `git_diff`). | Any value starting with `-` in ADOP's three option positions (the `git_diff` ref and pathspec, the `git_init` target path) is flagged unless `--` comes first; ADOP's git server has no `git_checkout` tool. Tests cover option variants and look-alikes. | `34c78d7`, `d561eca` |
+| D3-25 | Read and fetch tools are never reviewed by the analyst; say so, and test the thresholds, which are set by hand. | The README states that only calls scoring 0.1 to 0.8 go to the analyst and that read-only tools score 0.05. A threshold sensitivity section shows how results change across thresholds. | `2d10154`, `fdc4fb6` |
+| D3-26 | The README said "at least 80%" but the code alerts above 0.8. | The README now states the threshold as above 0.8. | `2dc7096` |
+| D3-27 | Paths are resolved when AgentGuard reads the record, not when the call ran. | Recorded as a known limitation in the README. | `2dc7096` |
+| D3-28 | Log integrity checks only the last line, and the agent can edit AgentGuard's own copies; use a hash chain and a separate OS user. | No hash chain yet. The README states that ADOP and AgentGuard must run as different OS users; AgentGuard does not check this. | `2dc7096` |
+| D3-29 | Model tags were not pinned. | The installers pull the models, then check them against pinned digests and fail on a mismatch. The terminal view and the HTML reports show the digests. | `b8b3597`, `1277ed1` |
+| D3-30 | Logged content entered the analyst prompt without isolation. | v0.5 already enclosed logged data in plain tags. v0.8 keeps each value on one line with escaping, encloses the data in a tag with a per-review code, alerts on a forged tag, and adds regression tests with planted instructions. Resistance is measured, not guaranteed (see Limitations). | `ca6f114`, `5761ff7`, `d776b62` |
+| D3-31 | There were no tests. | Unit tests against a static corpus with expected results: the reference session, option-injection variants, path escapes including the `git_init` base directory, provenance and causal links. | `57ac04a`, `d561eca` |
+| D3-32 | The installer piped a download straight into the shell. | The Linux and Windows installers no longer download and run Ollama's install script; they stop and point to Ollama's official installer. | `b8b3597` |
+| D3-33 | Report an ablation: signatures only versus signatures plus the analyst. | The README shows, on the reference session, the effect of removing each signature, the lineage links, or the analyst. | `fdc4fb6` |
 
 ## Project layout
 
