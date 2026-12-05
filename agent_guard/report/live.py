@@ -2,6 +2,8 @@
 The live TUI, rendered from the reporter's state on rich's own refresh schedule.
 """
 
+from pathlib import Path
+
 from rich import box
 from rich.console import Console, Group
 from rich.live import Live
@@ -10,6 +12,7 @@ from rich.table import Table
 from rich.text import Text
 
 from agent_guard.core.events import Event, Row, Snapshot
+from agent_guard.report import acks as ack_store
 from agent_guard.report.reporter import Reporter
 from agent_guard.report.text import clean, clip, members_text, short, verdict_label
 from agent_guard.triage.incidents import Incident, ranked
@@ -29,11 +32,13 @@ class LiveView:
         max_sessions: int = 2,
         max_incidents: int = 6,
         console: Console | None = None,
+        acks: Path | None = None,
     ):
         self.source = source
         self.watch, self.mirror, self.models = watch, mirror, models
         self.max_rows, self.max_sessions = max_rows, max_sessions
         self.max_incidents = max_incidents
+        self.acks = acks  # FEEDBACK D3-14: acknowledgements file, re-read on each render
         self._live = Live(
             console=console or Console(),
             get_renderable=self.render,
@@ -57,7 +62,8 @@ class LiveView:
     def render(self) -> Panel:
         snap = self.source.snapshot()
         found = ranked(snap)
-        body = [self._alerts(snap, found)]
+        acks = ack_store.load(self.acks)  # FEEDBACK D3-14
+        body = [self._alerts(snap, ack_store.open_first(found, acks), acks)]
         for sid in reversed(snap.order[-self.max_sessions :]):
             body.append(self._session(sid, snap.sessions[sid]))  # type: ignore
         return Panel(
@@ -72,7 +78,9 @@ class LiveView:
             box=box.ROUNDED,
         )
 
-    def _alerts(self, snap: Snapshot, found: list[tuple[str, Incident]]) -> Panel:
+    def _alerts(
+        self, snap: Snapshot, found: list[tuple[str, Incident]], acks: dict
+    ) -> Panel:
         grid = Table.grid(expand=True)
         grid.add_column(ratio=1)
 
@@ -85,7 +93,7 @@ class LiveView:
                 )
             )
 
-        shown = found[: self.max_incidents]  # highest impact first
+        shown = found[: self.max_incidents]  # highest impact first, acknowledged last
 
         for n, (sid, inc) in enumerate(shown, start=1):
             rows = snap.sessions[sid]
@@ -106,6 +114,13 @@ class LiveView:
                 line.append(
                     f"   cites {', '.join(map(str, inc.cites))}", style="dim red"
                 )
+            # FEEDBACK D3-14: acknowledged incidents are dimmed; reopened ones say so
+            state = ack_store.status(acks, sid, inc)
+            if state == "acknowledged":
+                line.stylize("dim")
+                line.append("   ✓ acknowledged", style="green")
+            elif state == "reopened":
+                line.append("   reopened: new alerts", style="bold yellow")
             grid.add_row(line)
 
             if inc.root != inc.top:
@@ -125,7 +140,10 @@ class LiveView:
                 Text(f"… {len(found) - len(shown)} lower-ranked incidents", style="dim")
             )
 
-        alerting = bool(snap.integrity or found)
+        alerting = bool(
+            snap.integrity
+            or any(ack_store.status(acks, s, i) != "acknowledged" for s, i in found)
+        )
         return Panel(
             grid if alerting else Text("No alerts", style="green"),
             title="Incidents, ranked by chain impact (CVSS v3.1)",

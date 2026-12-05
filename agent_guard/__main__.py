@@ -15,6 +15,7 @@ from agent_guard.analyst.models import ModelInfo, inspect
 from agent_guard.analyst.registry import registry
 from agent_guard.config import EMBED_MODEL, ConfigError, resolve
 from agent_guard.ingest.watcher import AGEventHandler
+from agent_guard.report.acks import ACKS_FILE
 from agent_guard.report.html import write_reports
 from agent_guard.report.live import LiveView
 from agent_guard.report.plain import PlainView
@@ -153,11 +154,16 @@ def main() -> None:
     models = inspect({"analyst": cfg.model, "embedding": EMBED_MODEL})
     plain = cfg.plain or not sys.stdout.isatty()
     labels = " · ".join(f"{m.role} {m.label}" for m in models)
+    acks_path = cfg.mirror_root / ACKS_FILE  # FEEDBACK D3-14: incident acknowledgements
     view = (
-        PlainView(reporter)
+        PlainView(reporter, acks=acks_path)
         if plain
         else LiveView(
-            reporter, watch=str(cfg.corpus), mirror=str(cfg.mirror_root), models=labels
+            reporter,
+            watch=str(cfg.corpus),
+            mirror=str(cfg.mirror_root),
+            models=labels,
+            acks=acks_path,
         )
     )
     if plain:

@@ -2,7 +2,10 @@
 Plain output.
 """
 
+from pathlib import Path
+
 from agent_guard.core.events import Event, Snapshot
+from agent_guard.report import acks as ack_store
 from agent_guard.report.reporter import Reporter
 from agent_guard.report.text import (
     clean,
@@ -19,8 +22,9 @@ from agent_guard.triage.incidents import ranked
 class PlainView:
     """One line per event and fixed columns, then the ranked incidents on exit."""
 
-    def __init__(self, source: "Reporter | None" = None):
+    def __init__(self, source: "Reporter | None" = None, acks: Path | None = None):
         self.source = source
+        self.acks = acks  # FEEDBACK D3-14
         self._closed = False
 
     def __enter__(self):
@@ -29,14 +33,18 @@ class PlainView:
     def __exit__(self, *exc):
         if self.source is not None and not self._closed:
             try:
-                print(self.summary(self.source.snapshot()), flush=True)
+                print(
+                    self.summary(self.source.snapshot(), ack_store.load(self.acks)),
+                    flush=True,
+                )
             except BrokenPipeError:
                 pass
         return False
 
     @staticmethod
-    def summary(snap: Snapshot) -> str:
-        found = ranked(snap)
+    def summary(snap: Snapshot, acks: dict | None = None) -> str:
+        acks = acks or {}
+        found = ack_store.open_first(ranked(snap), acks)  # FEEDBACK D3-14
         lines = ["", f"Ranked incidents ({len(found)})"]
         for n, (sid, inc) in enumerate(found, start=1):
             rows = snap.sessions[sid]
@@ -50,6 +58,8 @@ class PlainView:
                 lines.append(
                     f"{'':<5}root cause: seq {root.seq} {root.tool} {clip(root.target, 60)}"
                 )
+            if note := ack_store.describe(acks, sid, inc):  # FEEDBACK D3-14
+                lines.append(f"{'':<5}{clean(note)}")
         for e in snap.integrity:
             lines.append(f"     TAMPER  {clean(e.target)}: {clean(e.message)}")
         return "\n".join(lines)

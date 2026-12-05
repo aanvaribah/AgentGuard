@@ -16,6 +16,7 @@ from datetime import datetime
 from pathlib import Path
 
 from agent_guard.core.events import Event, Level, Row, Snapshot
+from agent_guard.report import acks as ack_store
 from agent_guard.report.reporter import Reporter
 from agent_guard.report.text import clean, provenance_text, verdict_label
 from agent_guard.triage.incidents import Incident, ranked
@@ -40,13 +41,15 @@ class Run:
     events: list[Event]
     notices: list[Event]
     skipped: int   # lines that weren't valid events
+    acks: dict = field(default_factory=dict)  # FEEDBACK D3-14: (session, root) -> Ack
 
     def only(self, sid: str) -> "Run":
         """The same run, restricted to one session's calls. System and integrity events
         aren't tied to a session, so they stay."""
         snap = Snapshot({sid: self.snap.sessions[sid]}, [sid], self.snap.integrity, self.snap.notices)
         return Run(self.path, snap, {k: v for k, v in self.details.items() if k[0] == sid},
-                   [e for e in self.events if e.session_id in (sid, None)], self.notices, self.skipped)
+                   [e for e in self.events if e.session_id in (sid, None)], self.notices, self.skipped,
+                   self.acks)
 
     @property
     def calls(self) -> list[tuple[str, Row]]:
@@ -80,7 +83,8 @@ def load(path: Path) -> Run:
                 d.provenance_shared = list(e.provenance_shared)
             if e.impact_basis:
                 d.impact_basis = e.impact_basis
-    return Run(path, rep.snapshot(), details, events, notices, skipped)
+    acks = ack_store.load(path.with_name(ack_store.ACKS_FILE))  # FEEDBACK D3-14
+    return Run(path, rep.snapshot(), details, events, notices, skipped, acks)
 
 
 #
@@ -148,11 +152,20 @@ def _incident(run: Run, n: int, sid: str, inc: Incident) -> str:
     <span class="score">{impact}</span> <code>{esc(top.impact_vector or "")}</code></h3>
   <p class="muted">{esc(sid)} · {len(inc.members)} calls · {len(inc.alerts)} alert{"s" if len(inc.alerts) != 1 else ""}
     · first seen {esc(inc.first_seen)}{cites}</p>
-  {root_line}
+  {root_line}{_ack_line(run, sid, inc)}
   <table class="calls">{CALL_COLS}<thead>{CALL_HEAD}</thead><tbody>
   {_call_rows(run, sid, inc.members, root=inc.root)}
   </tbody></table>
 </section>"""
+
+
+def _ack_line(run: Run, sid: str, inc: Incident) -> str:
+    """FEEDBACK D3-14: the administrator's acknowledgement, if any."""
+    text = ack_store.describe(run.acks, sid, inc)
+    if not text:
+        return '<p class="warn">Open: not acknowledged.</p>'
+    cls = "ok" if ack_store.status(run.acks, sid, inc) == "acknowledged" else "bad"
+    return f'<p class="{cls}">{esc(text[0].upper() + text[1:])}.</p>'
 
 
 def _summary(run: Run, found: list) -> str:
@@ -234,7 +247,7 @@ def _skipped(run: Run) -> str:
 def render_session(run: Run, sid: str) -> str:
     """One session's page: its incidents in full, then every call."""
     sub = run.only(sid)
-    found = ranked(sub.snap)
+    found = ack_store.open_first(ranked(sub.snap), run.acks)  # FEEDBACK D3-14
     incidents = "".join(_incident(sub, n, s, inc) for n, (s, inc) in enumerate(found, start=1)) \
         or '<p class="ok">No incidents.</p>'
     tamper = (f'<p class="bad">{len(run.snap.integrity)} tamper event(s) are in this event log; '
@@ -268,7 +281,8 @@ def _ranking_row(run: Run, n: int, sid: str, inc: Incident) -> str:
               else '<span class="muted">n/a</span>')
     return (f'<tr><td class="num">{n}</td><td>{impact}</td><td><a href="{esc(session_file(sid))}">{esc(sid)}</a></td>'
             f'<td>seq {inc.root} <code>{esc(root.tool)}</code></td><td>{esc(verdict_label(top))}</td>'
-            f'<td class="num">{len(inc.alerts)}</td></tr>')
+            f'<td class="num">{len(inc.alerts)}</td>'
+            f'<td>{esc(ack_store.status(run.acks, sid, inc) or "open")}</td></tr>')  # FEEDBACK D3-14
 
 
 def _first_seen(run: Run, sid: str) -> str:
@@ -278,7 +292,7 @@ def _first_seen(run: Run, sid: str) -> str:
 def render_index(run: Run) -> str:
     """The whole log: every session, the ranked incidents across sessions, integrity and
     warnings. Incident details live on the session pages."""
-    found = ranked(run.snap)
+    found = ack_store.open_first(ranked(run.snap), run.acks)  # FEEDBACK D3-14
     sessions = []
     for sid in sorted(run.snap.order, key=lambda s: _first_seen(run, s)):
         sub = run.only(sid)
@@ -308,7 +322,7 @@ def render_index(run: Run) -> str:
 </section>
 <section>
   <h2>Incidents, all sessions</h2>
-  {f'<table><thead><tr><th>#</th><th>chain impact</th><th>session</th><th>root cause</th><th>top alert</th><th>alerts</th></tr></thead><tbody>{ranking}</tbody></table>'
+  {f'<table><thead><tr><th>#</th><th>chain impact</th><th>session</th><th>root cause</th><th>top alert</th><th>alerts</th><th>status</th></tr></thead><tbody>{ranking}</tbody></table>'
    if ranking else '<p class="ok">No incidents.</p>'}
 </section>
 <section>
