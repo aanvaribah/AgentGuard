@@ -6,6 +6,7 @@ import argparse
 import logging
 import sys
 import time
+import signal
 from pathlib import Path
 
 from watchdog.observers import Observer
@@ -62,6 +63,8 @@ def report_models(models: list[ModelInfo]) -> None:
 
 
 def main() -> None:
+    if hasattr(signal, "SIGBREAK"):
+        signal.signal(signal.SIGBREAK, signal.default_int_handler) # type: ignore
     parser = argparse.ArgumentParser(
         description="File watching and static analysis script.",
         epilog="Settings come from --config (default: configs/default.json); "

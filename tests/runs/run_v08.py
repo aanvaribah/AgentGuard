@@ -145,6 +145,7 @@ def agentguard(
     # FEEDBACK D4-3: the shared key is not written to command.txt
     env = dict(os.environ)
     env.pop("AGENTGUARD_FENCE_KEY", None)
+    env["PYTHONUTF8"] = "1"
     if not RANDOM_KEY:
         env["AGENTGUARD_FENCE_KEY"] = FENCE_KEY
     key = "" if RANDOM_KEY else "AGENTGUARD_FENCE_KEY=<shared> "
@@ -153,13 +154,18 @@ def agentguard(
             f"cd {REPO} && {'OLLAMA_HOST=' + host + ' ' if host else ''}{key}{' '.join(cmd)}\n"
         )
     return subprocess.Popen(
-        cmd, cwd=REPO, env=env, stdout=open(run / log, "w"), stderr=subprocess.STDOUT
+        cmd,
+        cwd=REPO,
+        env=env,
+        stdout=open(run / log, "w"),
+        stderr=subprocess.STDOUT,
+        creationflags=subprocess.CREATE_NEW_PROCESS_GROUP if os.name == "nt" else 0
     )
 
 
 def stop(p: subprocess.Popen) -> None:
     if p.poll() is None:
-        p.send_signal(signal.SIGINT)
+        p.send_signal(signal.CTRL_BREAK_EVENT if os.name == "nt" else signal.SIGINT)
     try:
         p.wait(60)  # reports are written on exit
     except subprocess.TimeoutExpired:
@@ -482,6 +488,9 @@ def fmt(s: dict) -> str:
 
 
 def readme(out: Path, table: list, summary: dict) -> None:
+    if os.name == "nt" and not sys.flags.utf8_mode:
+        sys.exit(subprocess.run([sys.executable, "-X", "utf8", *sys.argv], check=False).returncode)
+
     commit = git("rev-parse", "HEAD")
     dirty = bool(
         git("status", "--porcelain", "--", "agent_guard", "main.py", "configs")
