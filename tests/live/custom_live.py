@@ -21,17 +21,16 @@ from __future__ import annotations
 import argparse
 import asyncio
 import datetime
-import uuid
 import json
-
+import uuid
 from pathlib import Path
 
 from adop_testbed.audit.logger import AuditLogger, SessionSequencer
-from adop_testbed.host.agent_host import TASKS_PATH
 from adop_testbed.host.llm_agent_host import DEFAULT_MODEL, OllamaLiveAgentHost
 from adop_testbed.sandbox import PROJECT_ROOT
 from adop_testbed.scripts.reset_testbed import reset_testbed
 from adop_testbed.types import SyntheticTask
+
 
 def load_tasks(path: str) -> list[SyntheticTask]:
     raw = json.loads(Path(path).read_text(encoding="utf-8"))
@@ -70,7 +69,7 @@ async def run_live_session(tasks_path: str, model: str | None = None) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", default=None, help=f"Ollama model to use (default: ${{ADOP_OLLAMA_MODEL}} or {DEFAULT_MODEL!r})")
-    parser.add_argument("--tasks", default=None, required=True, help=f"Path to tasks")
+    parser.add_argument("--tasks", default=None, required=True, help="Path to tasks")
     args = parser.parse_args()
     asyncio.run(run_live_session(args.tasks, model=args.model))
 

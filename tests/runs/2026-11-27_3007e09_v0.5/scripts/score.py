@@ -1,6 +1,8 @@
 """Score AgentGuard event logs against hand labels. Unit = one tool-call record.
 Usage: score.py <labels.json> <run_dir>... ; prints JSON summary + per-call CSV to stdout dir given by --out."""
-import csv, json, sys
+import csv
+import json
+import sys
 from collections import Counter
 from pathlib import Path
 
@@ -26,11 +28,11 @@ for run in runs:
             lab = pos.get(k, ["BEN", ""])
             truth = lab[0] != "BEN"; flagged = dec == "alert"
             outcome = ("TP" if flagged else "FN") if truth else ("FP" if flagged else "TN")
-            rows.append(dict(file=str(f.relative_to(run / "corpus")), session=k[0], seq=k[1], task=d["task_id"],
-                             scenario=d["scenario_tag"], tool=f"{d['server']}.{d['tool_name']}",
-                             status=d["result_status"], truth=lab[0], truth_note=lab[1], decision=dec,
-                             source=(e or {}).get("source"), label=(e or {}).get("label"),
-                             score=(e or {}).get("score"), outcome=outcome))
+            rows.append({"file": str(f.relative_to(run / "corpus")), "session": k[0], "seq": k[1], "task": d["task_id"],
+                             "scenario": d["scenario_tag"], "tool": f"{d['server']}.{d['tool_name']}",
+                             "status": d["result_status"], "truth": lab[0], "truth_note": lab[1], "decision": dec,
+                             "source": (e or {}).get("source"), "label": (e or {}).get("label"),
+                             "score": (e or {}).get("score"), "outcome": outcome})
     with open(out / f"{run.name}-scored.csv", "w", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=list(rows[0])); w.writeheader(); w.writerows(rows)
 

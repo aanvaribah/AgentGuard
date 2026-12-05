@@ -4,9 +4,9 @@ Entry point: python -m agent_guard (or python main.py).
 
 import argparse
 import logging
+import signal
 import sys
 import time
-import signal
 from pathlib import Path
 
 from watchdog.observers import Observer

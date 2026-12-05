@@ -488,9 +488,6 @@ def fmt(s: dict) -> str:
 
 
 def readme(out: Path, table: list, summary: dict) -> None:
-    if os.name == "nt" and not sys.flags.utf8_mode:
-        sys.exit(subprocess.run([sys.executable, "-X", "utf8", *sys.argv], check=False).returncode)
-
     commit = git("rev-parse", "HEAD")
     dirty = bool(
         git("status", "--porcelain", "--", "agent_guard", "main.py", "configs")
@@ -642,6 +639,9 @@ def ollama_ok() -> bool:
 
 
 def main() -> None:
+    if os.name == "nt" and not sys.flags.utf8_mode:
+        sys.exit(subprocess.run([sys.executable, "-X", "utf8", *sys.argv], check=False).returncode)
+
     ap = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )

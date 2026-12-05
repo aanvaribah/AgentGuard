@@ -3,14 +3,19 @@ Per record: signature via handler.validate_path + models.Confidences (Logan's),
 route via dispatch threshold (overall>0.8 -> auto-alert else analyst),
 analyst via agent.AgentSession.evaluate (Logan's, fresh or reused session).
 Captures verdict/reasoning/latency/failure as JSONL. No edits to agent_guard/*."""
-import sys, json, time, asyncio
+import asyncio
+import json
+import sys
+import time
+
 AG, CORPUS, MODE, OUTJSONL = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
 # MODE: "reuse" (one analyst session across all records) or "fresh" (new session per record)
 sys.path.insert(0, AG)
+
 from agent_guard.event_handler import AGEventHandler
-from agent_guard.models import LogLine, AgentView, Confidences
+from agent_guard.models import AgentView, Confidences, LogLine
+
 from agent_guard.agent import AgentSession
-from dataclasses import asdict
 
 ROOT = "/Users/<user>/projects/adop-cyse/testbed-repo"
 handler = AGEventHandler(ROOT)

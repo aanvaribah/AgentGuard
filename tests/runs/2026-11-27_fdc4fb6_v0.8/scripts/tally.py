@@ -1,10 +1,15 @@
 """Usage (PYTHONPATH=<AgentGuard worktree>): v08_tally.py <labels.json> <run_dir>...
 Per-record counts (v0.5 rule: final decision per record; flagged = alert; 'error' reported separately)
 and per-incident counts using the commit's own triage.incidents code on the event log."""
-import json, sys, collections, dataclasses
+import collections
+import dataclasses
+import json
+import sys
+
 from agent_guard.core.events import Event
 from agent_guard.report.reporter import Reporter
 from agent_guard.triage.incidents import ranked
+
 labels = json.load(open(sys.argv[1]))["positives"]
 fields = {f.name for f in dataclasses.fields(Event)}
 for run in sys.argv[2:]:

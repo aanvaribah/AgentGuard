@@ -1,6 +1,12 @@
 """Assumption 3 (M1): edit/truncate corpus lines while AgentGuard runs, then once while it is stopped.
 Usage: integrity_test.py <run_dir>"""
-import json, os, shutil, signal, subprocess, sys, time
+import json
+import os
+import shutil
+import signal
+import subprocess
+import sys
+import time
 from pathlib import Path
 
 AG = Path("/tmp/poc-run-20261107/AgentGuard"); PY = "/tmp/poc-run-20261107/venv/bin/python"
