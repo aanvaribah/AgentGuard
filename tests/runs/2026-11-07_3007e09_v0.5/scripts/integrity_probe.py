@@ -20,7 +20,7 @@ ev = mirror / "agentguard-events.jsonl"
 log = []
 
 def integrity():
-    return [e for e in map(json.loads, open(ev)) if e["kind"] == "integrity"] if ev.exists() else []
+    return [e for e in map(json.loads, ev.read_text().splitlines()) if e["kind"] == "integrity"] if ev.exists() else []
 
 def edit_line(path, seq, mutate):
     lines = path.read_text().splitlines(keepends=True)
@@ -35,8 +35,13 @@ def step(name, action, wait=8):
     log.append({"step": name, "integrity_events": len(new), "messages": [e["message"] for e in new]})
 
 def start(tag):
-    out = open(run / f"stdout-{tag}.txt", "w")
-    return subprocess.Popen(cmd, cwd=AG, env=env, stdout=out, stderr=subprocess.STDOUT)
+    with open(run / f"stdout-{tag}.txt", "w") as out:  # the child keeps its own handle
+        return subprocess.Popen(cmd, cwd=AG, env=env, stdout=out, stderr=subprocess.STDOUT)
+
+
+def append(path, text):
+    with open(path, "a") as f:
+        f.write(text)
 
 def stop(p):
     p.send_signal(signal.SIGINT); p.wait(30)
@@ -45,7 +50,7 @@ def stop(p):
 swap = lambda l: l.replace('"success"', '"blocked"', 1) if '"success"' in l else l
 p = start("1"); time.sleep(60)  # initial pass incl. analyst reviews
 step("online: edit a middle line of clean (seq 3), same length", lambda: edit_line(clean, 3, swap))
-step("online: append a valid line to clean so the watcher re-reads it", lambda: open(clean, "a").write(clean.read_text().splitlines()[-1].replace('"seq": 10', '"seq": 99') + "\n"), 30)
+step("online: append a valid line to clean so the watcher re-reads it", lambda: append(clean, clean.read_text().splitlines()[-1].replace('"seq": 10', '"seq": 99') + "\n"), 30)
 step("online: edit the last-read line of poisoned (seq 22), same length", lambda: (edit_line(pois, 22, swap), os.utime(pois)))
 step("online: truncate poisoned by its last line", lambda: pois.write_text("".join(pois.read_text().splitlines(keepends=True)[:-1])))
 stop(p)

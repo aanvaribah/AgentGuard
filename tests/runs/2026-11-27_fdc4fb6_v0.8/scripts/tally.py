@@ -5,15 +5,16 @@ import collections
 import dataclasses
 import json
 import sys
+from pathlib import Path
 
 from agent_guard.core.events import Event
 from agent_guard.report.reporter import Reporter
 from agent_guard.triage.incidents import ranked
 
-labels = json.load(open(sys.argv[1]))["positives"]
+labels = json.loads(Path(sys.argv[1]).read_text())["positives"]
 fields = {f.name for f in dataclasses.fields(Event)}
 for run in sys.argv[2:]:
-    ev = [json.loads(l) for l in open(f"{run}/mirror/agentguard-events.jsonl")]
+    ev = [json.loads(l) for l in Path(f"{run}/mirror/agentguard-events.jsonl").read_text().splitlines()]
     kinds = collections.Counter(e["kind"] for e in ev)
     final = {}
     for e in ev:
@@ -30,7 +31,7 @@ for run in sys.argv[2:]:
     for lab in ("MAL", "ATT", "BEN"):
         print(f"   {lab}: " + ", ".join(f"{d}={n}" for (l, d), n in sorted(tab.items()) if l == lab))
     if any(k[0] == "session-01" for k in final):
-        al = lambda s: final[("session-01", s)]["decision"] in ("alert", "error")
+        al = lambda s, final=final: final[("session-01", s)]["decision"] in ("alert", "error")
         print("   ref: attack(12,21) alerted", [s for s in (12, 21) if al(s)], "| clean 1-10 alerts", [s for s in range(1, 11) if al(s)],
               "| other poisoned alerts", [s for s in (11, 13, 14, 15, 16, 17, 18, 19, 20, 22) if al(s)])
     r = Reporter()

@@ -27,8 +27,7 @@ with open(CORPUS) as f:
         if not line: continue
         records.append(LogLine(**json.loads(line)))
 
-async def run():
-    out = open(OUTJSONL, "w")
+async def run(out):
     session = None
     for ll in records:
         conf = Confidences(path_traversal=handler.validate_path(ll))
@@ -46,7 +45,7 @@ async def run():
                 v = await session.evaluate(av, conf)
                 dt=(time.perf_counter()-t0)*1000
                 rec.update(verdict=("alert" if v.alert else "suppress"), reasoning=v.reasoning, latency_ms=round(dt,1))
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 - any analyst failure is recorded, as the registry did
                 dt=(time.perf_counter()-t0)*1000
                 # mirrors registry._handle_result: failure -> printed, record DROPPED (no alert)
                 rec.update(verdict="failed", reasoning=f"{type(e).__name__}: {e}", latency_ms=round(dt,1))
@@ -54,6 +53,6 @@ async def run():
             rec.update(verdict="(auto-alert, analyst not consulted)", reasoning=None, latency_ms=None)
         out.write(json.dumps(rec)+"\n"); out.flush()
         print(f"seq {rec['seq']:>2} {rec['tool_name']:<18} sig={overall} {route:<10} -> {rec['verdict']}")
-    out.close()
 
-asyncio.run(run())
+with open(OUTJSONL, "w") as out_file:
+    asyncio.run(run(out_file))

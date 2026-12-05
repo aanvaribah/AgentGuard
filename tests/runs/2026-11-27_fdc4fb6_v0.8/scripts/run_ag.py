@@ -25,7 +25,7 @@ for s in srcs:
     else:
         (corpus / s.parent.name).mkdir(exist_ok=True)
         shutil.copy2(s, corpus / s.parent.name / s.name)
-n_records = sum(1 for f in corpus.rglob("*.jsonl") for l in open(f) if l.strip())
+n_records = sum(1 for f in corpus.rglob("*.jsonl") for l in f.read_text().splitlines() if l.strip())
 
 env = dict(os.environ, OLLAMA_HOST=os.environ.get("OLLAMA_HOST", "http://<model-host>:11434"))
 cmd = [PY, "main.py", "-p", str(corpus), "-a", agent_root, "-m", str(mirror), "--plain"]
@@ -42,7 +42,7 @@ with open(run / "stdout.txt", "w") as out:
         size = ev.stat().st_size if ev.exists() else 0
         if size != last_size:
             last_size, last_change = size, time.time()
-        events = [json.loads(l) for l in open(ev)] if ev.exists() else []
+        events = [json.loads(l) for l in ev.read_text().splitlines()] if ev.exists() else []
         calls = [e for e in events if e["kind"] == "call"]
         first = {(e["session_id"], e["seq"]) for e in calls if e["decision"] in ("reviewing", "suppressed") or e["source"] == "signature"}
         pending = {(e["session_id"], e["seq"]) for e in calls if e["decision"] == "reviewing"} - \

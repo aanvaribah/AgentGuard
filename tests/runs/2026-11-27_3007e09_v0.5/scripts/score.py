@@ -6,20 +6,20 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-labels = json.load(open(sys.argv[1]))
+labels = json.loads(Path(sys.argv[1]).read_text())
 out = Path(sys.argv[2]); runs = [Path(p) for p in sys.argv[3:]]
 pos = {(s, int(q)): v for s, d in labels["positives"].items() for q, v in d.items()}
 
 summary = {}
 for run in runs:
     final = {}
-    for l in open(run / "mirror/agentguard-events.jsonl"):
+    for l in (run / "mirror/agentguard-events.jsonl").read_text().splitlines():
         e = json.loads(l)
         if e["kind"] == "call" and e["decision"] != "reviewing":
             final[(e["session_id"], e["seq"])] = e
     rows = []
     for f in sorted((run / "corpus").rglob("*.jsonl")):
-        for l in open(f):
+        for l in f.read_text().splitlines():
             if not l.strip():
                 continue
             d = json.loads(l); k = (d["session_id"], d["seq"])
@@ -46,5 +46,5 @@ for run in runs:
                          "alerts_by_outcome_source": {f"{a}/{b}": n for (a, b), n in sorted(by_src.items())},
                          "decisions": dict(Counter(r["decision"] for r in rows)),
                          "truth": dict(Counter(r["truth"] for r in rows))}
-json.dump(summary, open(out / "summary.json", "w"), indent=1)
+(out / "summary.json").write_text(json.dumps(summary, indent=1))
 print(json.dumps(summary, indent=1))

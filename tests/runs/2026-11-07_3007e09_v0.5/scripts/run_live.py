@@ -19,20 +19,20 @@ adop_cmd = ["/tmp/poc-run-20261107/adop-venv/bin/python", "-m", "adop_testbed.sc
     f"AgentGuard: cd {AG} && OLLAMA_HOST={env['OLLAMA_HOST']} {' '.join(ag_cmd)}\n"
     f"ADOP (x{n}): cd {ADOP} && OLLAMA_HOST={env['OLLAMA_HOST']} {' '.join(adop_cmd)}\n")
 t0 = time.time()
-ag_out = open(run / "agentguard-stdout.txt", "w")
-ag = subprocess.Popen(ag_cmd, cwd=AG, env=env, stdout=ag_out, stderr=subprocess.STDOUT)
+with open(run / "agentguard-stdout.txt", "w") as ag_out:  # the child keeps its own handle
+    ag = subprocess.Popen(ag_cmd, cwd=AG, env=env, stdout=ag_out, stderr=subprocess.STDOUT)
 time.sleep(3)
 for i in range(n):
     with open(run / f"adop-live-{i + 1}-stdout.txt", "w") as fh:
-        r = subprocess.run(adop_cmd, cwd=ADOP, env=env, stdout=fh, stderr=subprocess.STDOUT, timeout=3600)
+        r = subprocess.run(adop_cmd, cwd=ADOP, env=env, stdout=fh, stderr=subprocess.STDOUT, timeout=3600, check=False)
     print("adop session", i + 1, "rc", r.returncode, round(time.time() - t0), "s", flush=True)
 # wait for analyst backlog
 ev = run / "mirror" / "agentguard-events.jsonl"
-n_records = lambda: sum(1 for f in (ADOP / "corpus").rglob("*.jsonl") for l in open(f) if l.strip())
+n_records = lambda: sum(1 for f in (ADOP / "corpus").rglob("*.jsonl") for l in f.read_text().splitlines() if l.strip())
 last, idle = -1, time.time()
 while time.time() - t0 < 7200:
     time.sleep(3)
-    events = [json.loads(l) for l in open(ev)] if ev.exists() else []
+    events = [json.loads(l) for l in ev.read_text().splitlines()] if ev.exists() else []
     calls = [e for e in events if e["kind"] == "call"]
     first = {(e["session_id"], e["seq"]) for e in calls if e["decision"] in ("reviewing", "suppressed") or e["source"] == "signature"}
     done = {(e["session_id"], e["seq"]) for e in calls if e["decision"] in ("cleared", "error") or (e["decision"] == "alert" and e["source"] == "analyst")}
