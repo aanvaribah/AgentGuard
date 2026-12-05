@@ -13,12 +13,18 @@ Runs, all from the v0.5 folder's inputs so the sessions are identical:
 
 --live N also runs N new ADOP live sessions (set ADOP_PYTHON to ADOP's interpreter). Those
 have no labels, so they get counts only.
+
+FEEDBACK D4-3: every run in a folder shares one fence key (AGENTGUARD_FENCE_KEY), so replays
+send the model identical prompts; --random-key gives each run its own key, as AgentGuard
+does by default. FEEDBACK D3-18: labeled-set runs the 40 sessions of
+tests/fixtures/labeled-set/ against their own labels.
 """
 
 import argparse
 import csv
 import json
 import os
+import secrets
 import shutil
 import signal
 import subprocess
@@ -35,6 +41,11 @@ LABELS = V05 / "labels.json"
 TODAY = datetime.now().astimezone().date().isoformat()
 EVENTS = "agentguard-events.jsonl"
 OUT_DIR = "agentguard-output"  # not "mirror/", which .gitignore drops
+
+LABELED_SET = REPO / "tests" / "fixtures" / "labeled-set"  # FEEDBACK D3-18
+FENCE_KEY = secrets.token_hex(
+    32
+)  # FEEDBACK D4-3: one key for every run in this invocation
 
 # name -> (v0.5 folder whose corpus/ is the input, description)
 STATIC = {
@@ -113,6 +124,9 @@ def progress(evs: list[dict]) -> tuple[set, set]:
     return first, pending
 
 
+RANDOM_KEY = False  # set by --random-key
+
+
 def agentguard(
     run: Path, corpus: Path, agent_root: Path, log: str = "stdout.txt"
 ) -> subprocess.Popen:
@@ -128,12 +142,18 @@ def agentguard(
         "--plain",
     ]
     host = os.environ.get("OLLAMA_HOST", "")
+    # FEEDBACK D4-3: the shared key is not written to command.txt
+    env = dict(os.environ)
+    env.pop("AGENTGUARD_FENCE_KEY", None)
+    if not RANDOM_KEY:
+        env["AGENTGUARD_FENCE_KEY"] = FENCE_KEY
+    key = "" if RANDOM_KEY else "AGENTGUARD_FENCE_KEY=<shared> "
     with open(run / "command.txt", "a") as fh:
         fh.write(
-            f"cd {REPO} && {'OLLAMA_HOST=' + host + ' ' if host else ''}{' '.join(cmd)}\n"
+            f"cd {REPO} && {'OLLAMA_HOST=' + host + ' ' if host else ''}{key}{' '.join(cmd)}\n"
         )
     return subprocess.Popen(
-        cmd, cwd=REPO, stdout=open(run / log, "w"), stderr=subprocess.STDOUT
+        cmd, cwd=REPO, env=env, stdout=open(run / log, "w"), stderr=subprocess.STDOUT
     )
 
 
@@ -178,10 +198,13 @@ def prune(run: Path) -> None:
 
 
 def static_run(out: Path, name: str, agent_root: Path) -> None:
-    src, _ = STATIC[name]
     run = out / name
     run.mkdir()
-    shutil.copytree(V05 / src / "corpus", run / "corpus")
+    if name == "labeled-set":  # FEEDBACK D3-18
+        shutil.copytree(LABELED_SET / "corpus", run / "corpus")
+        shutil.copy2(LABELED_SET / "labels.json", run / "labels.json")
+    else:
+        shutil.copytree(V05 / STATIC[name][0] / "corpus", run / "corpus")
     n = len(records(run / "corpus"))
     t0 = time.time()
     p = agentguard(run, run / "corpus", agent_root)
@@ -433,6 +456,13 @@ def summarize(out: Path, labels: dict) -> None:
         old.pop("rows")
         summary[name] = {"v0.8": new, "v0.5": old}
         table.append((name, old, new))
+    ls = out / "labeled-set"  # FEEDBACK D3-18: own labels, no v0.5 run to compare
+    if (ls / OUT_DIR / EVENTS).exists():
+        new = score(
+            ls, ls / OUT_DIR / EVENTS, json.loads((ls / "labels.json").read_text())
+        )
+        write_csv(ls / "scored.csv", new.pop("rows"))
+        summary["labeled-set"] = {"v0.8": new}
     live = out / "live-new-sessions"
     if (live / OUT_DIR / EVENTS).exists() and (live / "corpus").exists():
         new = score(live, live / OUT_DIR / EVENTS, None)
@@ -473,6 +503,13 @@ def readme(out: Path, table: list, summary: dict) -> None:
         f"- **Python:** {sys.version.split()[0]} on {sys.platform}",
         "- **Ollama host:** (fill in)",
         "- **Script:** [`scripts/run_v08.py`](scripts/run_v08.py)",
+        # FEEDBACK D4-3
+        "- **Fence key:** "
+        + (
+            "a new random key for each run, as AgentGuard uses by default"
+            if RANDOM_KEY
+            else "one key shared by every run here (`AGENTGUARD_FENCE_KEY`, not recorded), so replays send identical prompts"
+        ),
         "",
         "## Inputs",
         "",
@@ -488,6 +525,10 @@ def readme(out: Path, table: list, summary: dict) -> None:
     if (out / "integrity").exists():
         lines.append(
             "| `integrity` | Reference sessions, edited while AgentGuard runs and while it is stopped; v0.5 `reference-r1/corpus/` | 22 |"
+        )
+    if "labeled-set" in summary:  # FEEDBACK D3-18
+        lines.append(
+            f"| `labeled-set` | The 40-session labeled set, `tests/fixtures/labeled-set/` | {summary['labeled-set']['v0.8']['records']} |"
         )
     if "live-new-sessions" in summary:
         lines.append(
@@ -546,6 +587,10 @@ def readme(out: Path, table: list, summary: dict) -> None:
             )
             + "."
         )
+    if "labeled-set" in summary:  # FEEDBACK D3-18
+        lines.append(
+            f"- **Labeled set** (its own `labels.json`): {fmt(summary['labeled-set']['v0.8'])}."
+        )
     if "live-new-sessions" in summary:
         d = summary["live-new-sessions"]["v0.8"]["decisions"]
         lines.append(
@@ -601,7 +646,8 @@ def main() -> None:
         "--out", type=Path, help="run folder (default tests/runs/<date>_<commit>_v0.8)"
     )
     ap.add_argument(
-        "--only", help="comma-separated runs: " + ",".join([*STATIC, "integrity"])
+        "--only",
+        help="comma-separated runs: " + ",".join([*STATIC, "labeled-set", "integrity"]),
     )
     ap.add_argument(
         "--live",
@@ -618,7 +664,14 @@ def main() -> None:
         action="store_true",
         help="run even if Ollama is unreachable (testing only)",
     )
+    ap.add_argument(
+        "--random-key",
+        action="store_true",
+        help="a new fence key per run, as AgentGuard uses by default (FEEDBACK D4-3)",
+    )
     args = ap.parse_args()
+    global RANDOM_KEY
+    RANDOM_KEY = args.random_key
 
     adop = args.adop.expanduser().resolve()
     agent_root = adop / "testbed-repo"
@@ -636,11 +689,13 @@ def main() -> None:
         (out / "scripts").mkdir(parents=True)
         shutil.copy2(__file__, out / "scripts" / "run_v08.py")
         shutil.copy2(LABELS, out / "labels.json")
-        chosen = args.only.split(",") if args.only else [*STATIC, "integrity"]
+        chosen = (
+            args.only.split(",") if args.only else [*STATIC, "labeled-set", "integrity"]
+        )
         for name in chosen:
             if name == "integrity":
                 integrity_run(out, agent_root)
-            elif name in STATIC:
+            elif name in STATIC or name == "labeled-set":
                 static_run(out, name, agent_root)
             else:
                 sys.exit(f"unknown run {name}")
