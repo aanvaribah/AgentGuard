@@ -2,9 +2,10 @@
 Watch, mirror, tamper detection, etc.
 """
 
+import hashlib
 import json
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from watchdog.events import (
@@ -24,13 +25,44 @@ LOG_SUFFIX = ".jsonl"
 CHUNK = 1 << 16
 NONCONFORMING = (json.JSONDecodeError, TypeError, KeyError, ValueError)
 
+# FEEDBACK D3-28 (hash chain): every line is chained, h(n) = SHA-256(h(n-1) || line n),
+# starting from GENESIS. One chain covers the lines read from each log (kept in memory,
+# so an edit to any earlier line is caught while AgentGuard runs, not only the last
+# line), and one covers AgentGuard's own mirror (kept next to it in <mirror>.chain, so an
+# edit to the mirror is caught at the next start).
+CHAIN_SUFFIX = ".chain"
+GENESIS = hashlib.sha256(b"agentguard-chain-v1").hexdigest()
+
+
+def link(prev: str, raw: bytes) -> str:
+    """The next hash in a chain: SHA-256 of the previous hash and the raw line."""
+    return hashlib.sha256(bytes.fromhex(prev) + raw).hexdigest()
+
+
+def chain(data: bytes) -> tuple[list[int], list[str]]:
+    """(end offset, chain hash) after each line of complete lines (FEEDBACK D3-28)."""
+    ends, links, h, pos = [], [], GENESIS, 0
+    while (nl := data.find(b"\n", pos)) != -1:
+        h = link(h, data[pos : nl + 1])
+        pos = nl + 1
+        ends.append(pos)
+        links.append(h)
+    return ends, links
+
+
+def chain_path(mirror: Path) -> Path:
+    return mirror.with_name(mirror.name + CHAIN_SUFFIX)
+
 
 @dataclass
 class TrackedFile:
     mirror: Path
     offset: int = 0
-    tail_start: int = 0
-    tail: bytes = b""
+    # FEEDBACK D3-28: chain over the source lines read so far (replaces the last-line check)
+    ends: list[int] = field(default_factory=list)
+    links: list[str] = field(default_factory=list)
+    # FEEDBACK D3-28: head of the chain over the mirror, also written to <mirror>.chain
+    mirror_head: str = GENESIS
 
 
 def _end_of_last_line(f, size: int) -> int:
@@ -44,25 +76,6 @@ def _end_of_last_line(f, size: int) -> int:
             return start + i + 1
         pos = start
     return 0
-
-
-def _last_line(f, size: int) -> tuple[int, bytes]:
-    """(start offset, raw bytes incl. newline) of the last non-blank line in a file of complete lines."""
-    window = CHUNK
-    while True:
-        start = max(0, size - window)
-        f.seek(start)
-        buf = f.read(size - start)
-        content = buf.rstrip(b"\r\n")
-        nl = content.rfind(b"\n")
-        if (not content or nl == -1) and start > 0:
-            window *= 2
-            continue
-        if not content:
-            return 0, b""
-        line_start = nl + 1
-        line_end = buf.index(b"\n", len(content)) + 1
-        return start + line_start, buf[line_start:line_end]
 
 
 class AGEventHandler(FileSystemEventHandler):
@@ -97,16 +110,24 @@ class AGEventHandler(FileSystemEventHandler):
         return st
 
     @staticmethod
-    def _tail_intact(f, st: TrackedFile) -> bool:
-        if not st.tail:
-            return True
-        f.seek(st.tail_start)
-        return f.read(len(st.tail)) == st.tail
+    def _first_changed_line(f, st: TrackedFile) -> int | None:
+        """FEEDBACK D3-28: rehashes every line read so far and returns the number of the
+        first line that no longer matches its chain hash, or None if all match."""
+        f.seek(0)
+        data = f.read(st.offset)
+        h, pos = GENESIS, 0
+        for n, (end, expected) in enumerate(zip(st.ends, st.links), start=1):
+            h = link(h, data[pos:end])
+            if h != expected:
+                return n
+            pos = end
+        return None
 
     @staticmethod
     def _rebaseline(f, st: TrackedFile, size: int) -> None:
         st.offset = _end_of_last_line(f, size)
-        st.tail, st.tail_start = b"", 0
+        f.seek(0)
+        st.ends, st.links = chain(f.read(st.offset))  # FEEDBACK D3-28
 
     @staticmethod
     def _report_tampering(fpath: Path, st: TrackedFile, how: str) -> None:
@@ -121,8 +142,12 @@ class AGEventHandler(FileSystemEventHandler):
 
         with open(fpath, "rb") as f:
             size = os.fstat(f.fileno()).st_size
-            if size < st.offset or not self._tail_intact(f, st):
-                self._report_tampering(fpath, st, "changed after it was read")
+            # FEEDBACK D3-28: every line already read is checked, not only the last one
+            if size < st.offset:
+                self._report_tampering(fpath, st, "shrank after it was read")
+                self._rebaseline(f, st, size)
+            elif (n := self._first_changed_line(f, st)) is not None:
+                self._report_tampering(fpath, st, f"line {n} changed after it was read")
                 self._rebaseline(f, st, size)
             f.seek(st.offset)
             new = f.read()
@@ -132,13 +157,17 @@ class AGEventHandler(FileSystemEventHandler):
             return []
 
         parsed = []
-        with open(st.mirror, "ab") as m:
+        with open(st.mirror, "ab") as m, open(chain_path(st.mirror), "a") as c:
             for part in new[:end].split(b"\n"):
                 raw = part + b"\n"
                 m.write(raw)
+                # FEEDBACK D3-28: extend both chains; the mirror's is written next to it
+                st.mirror_head = link(st.mirror_head, raw)
+                c.write(st.mirror_head + "\n")
+                st.links.append(link(st.links[-1] if st.links else GENESIS, raw))
+                st.ends.append(st.offset + len(raw))
                 line = part.rstrip(b"\r")
                 if line:
-                    st.tail, st.tail_start = raw, st.offset
                     try:
                         parsed.append(LogLine.from_dict(json.loads(line)))
                     except NONCONFORMING as e:
@@ -149,6 +178,8 @@ class AGEventHandler(FileSystemEventHandler):
                 st.offset += len(raw)
             m.flush()
             os.fsync(m.fileno())
+            c.flush()
+            os.fsync(c.fileno())
 
         return parsed
 
@@ -162,18 +193,52 @@ class AGEventHandler(FileSystemEventHandler):
             self._process(fpath)
 
     def _verify_against_mirror(self, fpath: Path, st: TrackedFile) -> None:
-        with open(fpath, "rb") as src, open(st.mirror, "rb") as mir:
-            while m := mir.read(CHUNK):
-                if src.read(len(m)) != m:
-                    self._report_tampering(
-                        fpath,
-                        st,
-                        "differs from its mirror (modified while AgentGuard was offline)",
-                    )
-                    self._rebaseline(src, st, os.fstat(src.fileno()).st_size)
-                    return
-                st.offset += len(m)
-            st.tail_start, st.tail = _last_line(mir, st.offset)
+        mirrored = st.mirror.read_bytes()
+        self._verify_mirror_chain(fpath, st, mirrored)  # FEEDBACK D3-28
+        with open(fpath, "rb") as src:
+            current = src.read(len(mirrored))
+            if current != mirrored:
+                # FEEDBACK D3-28: name the first line that differs
+                at = next(
+                    (i for i, (a, b) in enumerate(zip(current, mirrored)) if a != b),
+                    min(len(current), len(mirrored)),
+                )
+                line = mirrored[:at].count(b"\n") + 1
+                self._report_tampering(
+                    fpath,
+                    st,
+                    f"differs from its mirror from line {line} (modified while AgentGuard was offline)",
+                )
+                self._rebaseline(src, st, os.fstat(src.fileno()).st_size)
+                return
+        st.offset = len(mirrored)
+        st.ends, st.links = chain(mirrored)
+
+    def _verify_mirror_chain(self, fpath: Path, st: TrackedFile, mirrored: bytes) -> None:
+        """FEEDBACK D3-28: checks AgentGuard's own copy against its hash chain, so an edit to
+        the mirror is reported instead of silently becoming the reference. Afterwards the
+        chain file matches the mirror again, so the same edit is reported once."""
+        _, links = chain(mirrored)
+        path = chain_path(st.mirror)
+        stored = path.read_text().split() if path.exists() else None
+        st.mirror_head = links[-1] if links else GENESIS
+        if stored == links:
+            return
+        if stored is None:
+            reporter.warning(
+                f"No hash chain for the mirror of {fpath}; starting one from the mirror as it is."
+            )
+        else:
+            n = next(
+                (i for i, (a, b) in enumerate(zip(stored, links), start=1) if a != b),
+                min(len(stored), len(links)) + 1,
+            )
+            reporter.integrity(
+                st.mirror,
+                f"AgentGuard's mirror of {fpath} does not match its hash chain from line {n}: "
+                "the mirror was edited. Stop the agent and review the session.",
+            )
+        path.write_text("".join(h + "\n" for h in links))
 
     def _process(self, fpath: Path) -> None:
         try:
