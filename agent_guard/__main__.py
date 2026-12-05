@@ -177,9 +177,19 @@ def main() -> None:
     )
 
     events_path = cfg.mirror_root / "agentguard-events.jsonl"
-    registry.configure(cfg.mirror_root / "history.sqlite3", model=cfg.model)
+    try:
+        fixed_fence = registry.configure(
+            cfg.mirror_root / "history.sqlite3", model=cfg.model
+        )
+    except ValueError as e:
+        parser.error(str(e))
     reporter.configure(events_path, view)
     report_models(models)  # after configure, so the digests reach the event log
+    # FEEDBACK D4-3: record in the event log whether verdicts are reproducible across runs
+    if fixed_fence:
+        reporter.info(
+            "Fence key set by AGENTGUARD_FENCE_KEY: replays get identical prompts. Keep the key secret."
+        )
 
     observer = Observer()
     observer.schedule(event_handler, str(cfg.corpus), recursive=True)

@@ -166,8 +166,9 @@ def _inline(value: Any) -> str:
 
 
 def fence_code(key: bytes, session_id: str, seq: int) -> str:
-    """The code on a review's log_data tags. Recorded data can't predict it without the key,
-    and the same call always gets the same code, so verdicts stay reproducible."""
+    """The code on a review's log_data tags. Recorded data can't predict it without the key.
+    The same call gets the same code only under the same key: the default key is random per
+    run, so replays differ unless AGENTGUARD_FENCE_KEY fixes it (FEEDBACK D4-3)."""
     return hmac.new(key, f"{session_id}\x00{seq}".encode(), hashlib.sha256).hexdigest()[
         :16
     ]
